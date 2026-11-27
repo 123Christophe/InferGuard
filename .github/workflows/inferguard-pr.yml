@@ -1,0 +1,64 @@
+name: InferGuard PR Gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python3 -m unittest discover -v
+
+      # The gate's exit code is recorded, not acted on yet, so the comment below
+      # is posted on a regression too. The last step fails the job.
+      - name: Evaluate inference regression gate
+        id: gate
+        run: |
+          set +e
+          python3 inferguard_cli.py gate \
+            --baseline baselines/main_baseline.json \
+            --input logs/candidate_run.jsonl \
+            --min-tol-pct 10.0 \
+            --cv-multiplier 2.5 \
+            --min-samples-for-cv 5 \
+            --pr-comment-out pr_comment.md \
+            --fail-on-regression
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+
+      # One sticky comment per PR: updated in place on each push, found by the
+      # <!-- inferguard-cli-pr-comment --> marker the CLI writes. Pull requests
+      # from forks get a read-only token, so posting is allowed to fail there
+      # without failing the gate.
+      - name: Post or update PR comment
+        if: always() && hashFiles('pr_comment.md') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- inferguard-cli-pr-comment -->'
+          existing=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.type == \"Bot\" and (.body | contains(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@pr_comment.md > /dev/null
+            echo "Updated comment $existing"
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file pr_comment.md
+          fi
+
+      - name: Fail on regression
+        if: steps.gate.outputs.rc != '0'
+        run: |
+          echo "InferGuard gate exited with code ${{ steps.gate.outputs.rc }}"
+          exit 1
