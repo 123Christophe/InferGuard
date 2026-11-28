@@ -1,0 +1,38 @@
+# InferGuard Team CI: after a change lands on main AND passes the gate, publish its run as the
+# next version of the shared baseline, so every branch gates against the latest good main.
+# Bad promotions are one command to undo: inferguard_fleet.py baseline-rollback --version N
+name: InferGuard Promote Baseline
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Produce logs/main_run.jsonl here (the same benchmark step as the PR gate).
+
+      - name: Gate main against the current shared baseline
+        env:
+          INFERGUARD_TOKEN: ${{ secrets.INFERGUARD_TOKEN }}
+        run: |
+          python3 inferguard_fleet.py team-gate --server "${{ secrets.INFERGUARD_SERVER }}" \
+            --baseline-name main --input logs/main_run.jsonl \
+            --repo "${{ github.repository }}" --ref "${{ github.sha }}" --fail-on-regression
+
+      - name: Promote this run as the new shared baseline
+        env:
+          INFERGUARD_TOKEN: ${{ secrets.INFERGUARD_TOKEN }}
+        run: |
+          python3 inferguard_cli.py baseline-save --input logs/main_run.jsonl --output new_baseline.json
+          python3 inferguard_fleet.py baseline-push --server "${{ secrets.INFERGUARD_SERVER }}" \
+            --name main --input new_baseline.json --note "main ${{ github.sha }}"

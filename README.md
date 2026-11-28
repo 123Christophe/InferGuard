@@ -26,7 +26,7 @@ python inferguard_cli.py watch --baseline baseline.json --input run.csv --interv
 ## Tests
 
 ```
-python -m pytest test_inferguard_suite.py test_normalizers.py
+python -m unittest discover
 ```
 
 ## Pricing
@@ -34,15 +34,16 @@ python -m pytest test_inferguard_suite.py test_normalizers.py
 The CLI above — triage, baselines, the CI regression gate — is free. Not a
 trial, no ticking clock. Run it tonight against your own logs.
 
-Paid tiers are for running InferGuard beyond a single machine. These are
-**planned, not yet built** — reach out if one of these would solve a real
-problem for your team, that's genuinely useful input before we build it:
+Paid tiers are for running InferGuard beyond a single machine. They're
+**available now in preview, free while in preview**. In return, tell us what
+works and what doesn't. Same single-file, zero-dependency approach:
+`inferguard_fleet.py`. See [FLEET.md](FLEET.md).
 
-| Tier | Price | For |
+| Tier | Price after preview | For |
 |------|-------|-----|
-| Node | $49 / GPU / month | Running across a fleet of machines instead of one box |
-| Team CI | $299 / month flat | Shared baselines and automatic PR-gating across a whole team's pipeline |
-| Enterprise | $1,490 / month flat | Larger scale, dedicated support |
+| Node | $49 / GPU / month | A fleet of machines: an agent per box reports to one collector. Alerts, stale-node detection, and a GPU that's slower than its identical peers. |
+| Team CI | $299 / month flat | Shared, versioned baselines with rollback, plus automatic PR gating across the whole team's pipeline |
+| Enterprise | $1,490 / month flat | Multiple orgs, roles, audit log, retention, export, webhook alerts, dedicated support |
 
-Interested in any of these before they exist? Open an issue — real demand
-decides what gets built next, not guesswork.
+Only metrics leave a machine, never raw log lines. Want to try the preview on
+your fleet or pipeline? Open an issue or message me. I'll help you set it up.

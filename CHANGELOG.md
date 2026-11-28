@@ -1,6 +1,26 @@
 # Changelog
 
 ## [Unreleased]
+- 2026-11-28 – **Changed (README):** the paid tiers go from "planned, not yet built" to **available in preview, free while in preview** (prices shown as after-preview), with a link to FLEET.md. The test command now matches CI (`python -m unittest discover`).
+- 2026-11-28 – **Added:** `inferguard_fleet.py`, InferGuard beyond a single machine (the planned Node / Team CI / Enterprise tiers). It's a separate file; `inferguard_cli.py` is **unchanged** (flags, outputs, exit codes, triage buckets).
+  - **Node:**
+    - a per-machine `agent` tails the log and forwards runs to a `serve` collector, with a store-and-forward spool;
+    - server-side triage with the CLI's own rules;
+    - windowed baseline alerts with confirmation and auto-clear;
+    - stale-node detection, peer-outlier detection (a node slower than identical-profile peers), GPU usage metering;
+    - a dashboard.
+  - **Team CI:**
+    - versioned shared baselines (push, pull, history, rollback);
+    - `team-gate` (pulls the shared baseline, gates, writes the sticky PR comment, records the result, exit 1 on regression);
+    - example GitHub workflows in `examples/team-ci/` (PR gate + promote-on-main).
+  - **Enterprise:**
+    - org isolation, roles (agent / member / admin), SHA-256-hashed revocable tokens;
+    - audit log, retention prune, CSV/JSON export;
+    - Slack-compatible webhook alerts, per-org settings.
+  - Zero dependencies (stdlib + SQLite). Only metrics are stored centrally, never raw log lines.
+  - Docs: `FLEET.md`. **Tests:** `tests/test_fleet.py` (28 new, real collector on a local port); **72/72 pass.**
+  - Found and fixed while testing: SQLite connections must be closed explicitly (`with sqlite3.connect()` only commits), or a long-running collector leaks file handles.
+  - Not included: billing / licence enforcement, SSO, built-in TLS (use a reverse proxy).
 - 2026-11-26 – **Fixed:** baseline `cv_pct` is now **robust**: it uses the median absolute deviation (1.4826·MAD/|median|) instead of stdev.
   - **Why:** after the decode bounds were widened to 0.1–25000, a single broken row inside the bounds could inflate the baseline's CV and switch off the gate. A pasted onboarding sample (decode 98/100/99/101/**9500**) produced CV 4204% and an effective tolerance of 10510%, so the decode gate could never fail for that profile. With the fix, CV is 1.48%, and a 30% slowdown now fails the gate (exit 1).
   - **Added:** each metric now has an `outliers` count (|x − median| > 5 robust σ). `stdev` is still reported for reference.
