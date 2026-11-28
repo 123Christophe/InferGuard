@@ -1,4 +1,4 @@
-"""Checks the pasted onboarding/test material against the real inferguard_cli.py."""
+"""Checks the onboarding examples against inferguard_cli.py."""
 import json, os, subprocess, sys, tempfile
 CLI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "inferguard_cli.py")
 PY = sys.executable
